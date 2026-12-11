@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "hospital.ru",
+    "slug": "hospital-ru",
+    "version": "1.0.4",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#F5F7FA"
+    },
+    "android": {
+      "package": "ru.hospital.stationar"
+    },
+    "ios": {
+      "bundleIdentifier": "ru.hospital.stationar"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

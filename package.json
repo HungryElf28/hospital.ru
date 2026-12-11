@@ -1,0 +1,19 @@
+{
+  "name": "hospital-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/patch-expo-node26.js",
+    "server:dev": "npm --workspace=@hospital/server run dev",
+    "server:build": "npm --workspace=@hospital/server run build",
+    "server:test": "npm --workspace=@hospital/server test",
+    "mobile:start": "npm --workspace=@hospital/mobile run start",
+    "mobile:android": "npm --workspace=@hospital/mobile run android",
+    "mobile:web": "npm --workspace=@hospital/mobile run web",
+    "typecheck": "npm --workspace=@hospital/shared run typecheck && npm --workspace=@hospital/server run typecheck && npm --workspace=@hospital/mobile run typecheck"
+  }
+}
