@@ -308,7 +308,8 @@ export function DoctorEmrScreen() {
                   },
                 ]}
               >
-                • {rx.title} — {rx.instructions} (
+                • {rx.title}
+                {rx.instructions ? ` — ${rx.instructions}` : ''} (
                 {new Date(rx.scheduledAt).toLocaleDateString('ru-RU', {
                   day: '2-digit',
                   month: '2-digit',

@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "ts-node src/data/localClient.test.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "~3.1.3",

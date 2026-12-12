@@ -24,11 +24,11 @@ export function ChatsPlaceholderScreen({ onOpenSos }: { onOpenSos?: () => void }
             <View style={{ flex: 1 }}>
               <Badge label="Release 2" variant="info" />
               <Text style={[styles.cardTitle, { color: palette.textPrimary, marginTop: 6 }]}>
-                Чаты с врачом и постовой медсестрой
+                Чаты с врачом и дежурной медсестрой
               </Text>
               <Text style={[styles.cardDesc, { color: palette.textMuted }]}>
                 Согласно User Story Map, текстовые чаты запланированы на Release 2. В Release 1 для
-                оперативной связи пациента с постом используется тревожная кнопка SOS.
+                оперативной связи пациента с дежурным персоналом используется тревожная кнопка SOS.
               </Text>
             </View>
           </View>
@@ -42,7 +42,7 @@ export function ChatsPlaceholderScreen({ onOpenSos }: { onOpenSos?: () => void }
             • Лечащий врач: Смирнов Алексей Владимирович
           </Text>
           <Text style={[styles.contactLine, { color: palette.textMuted }]}>
-            • Постовая медсестра (Пост №2): Ковалева Е.Н.
+            • Дежурная медсестра: Ковалева Е.Н.
           </Text>
         </Card>
       </View>

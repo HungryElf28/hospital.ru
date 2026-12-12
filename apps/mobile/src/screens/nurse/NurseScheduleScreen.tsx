@@ -171,10 +171,13 @@ export function NurseScheduleScreen() {
                   {item.type === 'MEDICATION' ? '💊 ' : '💨 '}
                   {item.title}
                 </Text>
-                <Text style={[styles.rxSub, { color: palette.textMuted }]}>
-                  {item.instructions}
-                  {item.locationOrNote ? ` • ${item.locationOrNote}` : ''}
-                </Text>
+                {(!!item.instructions || !!item.locationOrNote) && (
+                  <Text style={[styles.rxSub, { color: palette.textMuted }]}>
+                    {item.instructions}
+                    {item.instructions && item.locationOrNote ? ' • ' : ''}
+                    {item.locationOrNote ?? ''}
+                  </Text>
+                )}
 
                 {!isCancelled && (
                   <View style={styles.actionsRow}>

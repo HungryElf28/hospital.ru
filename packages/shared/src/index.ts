@@ -47,7 +47,6 @@ export interface UserProfile {
   institutionId: string;
   institutionName: string;
   department: string;
-  postNumber?: number;
   wardNumber?: string;
   omsPolicy?: string;
 }
@@ -65,7 +64,6 @@ export interface HospitalCaseSummary {
   institutionName: string;
   department: string;
   wardNumber: string;
-  postNumber: number;
   diagnosis: string;
   statusLabel: string;
   statusVariant: CaseStatusVariant;
@@ -141,7 +139,6 @@ export interface SosAlert {
   patientName: string;
   patientAge: number;
   wardNumber: string;
-  postNumber: number;
   diagnosis: string;
   doctorName: string;
   status: SosStatus;
@@ -165,7 +162,6 @@ export interface RegisterRequest {
   institutionId: string;
   department: string;
   wardNumber?: string;
-  postNumber?: number;
   patientAge?: number;
   omsPolicy?: string;
   diagnosis?: string;

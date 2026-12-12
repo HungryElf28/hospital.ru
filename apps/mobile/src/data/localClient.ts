@@ -29,6 +29,13 @@ import {
 } from '@hospital/shared';
 import { HospitalRealtimeHandlers, IHospitalClient, UploadPdfInput } from './client';
 
+let localIdSeq = 0;
+
+function makeLocalId(prefix: string): string {
+  localIdSeq += 1;
+  return `${prefix}-${Date.now()}-${localIdSeq}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 function todayAt(hours: number, minutes: number): string {
   const d = new Date();
   d.setHours(hours, minutes, 0, 0);
@@ -47,7 +54,6 @@ const DEMO_USERS: Record<UserRole, UserProfile> = {
     institutionId: 'inst-1',
     institutionName: 'Стационар №1, г. Иваново',
     department: 'Пульмонология',
-    postNumber: 2,
     wardNumber: '204',
     omsPolicy: '5482 •••• •••• 1923',
   },
@@ -69,8 +75,7 @@ const DEMO_USERS: Record<UserRole, UserProfile> = {
     initials: 'КЕ',
     institutionId: 'inst-1',
     institutionName: 'Стационар №1, г. Иваново',
-    department: 'Пульмонология • Палаты 201–206',
-    postNumber: 2,
+    department: 'Пульмонология',
   },
 };
 
@@ -91,7 +96,6 @@ export class LocalHospitalClient implements IHospitalClient {
       institutionName: 'Стационар №1, г. Иваново',
       department: 'Пульмонология',
       wardNumber: '204',
-      postNumber: 2,
       diagnosis: 'Острый правосторонний бронхит',
       statusLabel: 'Стабильный (4-й день)',
       statusVariant: 'success',
@@ -113,7 +117,6 @@ export class LocalHospitalClient implements IHospitalClient {
       institutionName: 'Стационар №1, г. Иваново',
       department: 'Пульмонология',
       wardNumber: '204',
-      postNumber: 2,
       diagnosis: 'Внебольничная пневмония средней тяжести',
       statusLabel: 'Требует контроля SpO2',
       statusVariant: 'warning',
@@ -136,7 +139,6 @@ export class LocalHospitalClient implements IHospitalClient {
       institutionName: 'Стационар №1, г. Иваново',
       department: 'Пульмонология',
       wardNumber: '201',
-      postNumber: 2,
       diagnosis: 'Бронхиальная астма, фаза обострения',
       statusLabel: 'Кислородная поддержка',
       statusVariant: 'info',
@@ -327,7 +329,7 @@ export class LocalHospitalClient implements IHospitalClient {
         ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
         : req.fullName.trim().slice(0, 2).toUpperCase();
 
-    const userId = `u-${Date.now()}`;
+    const userId = makeLocalId('u');
     const newUser: UserProfile = {
       id: userId,
       role: req.role,
@@ -337,7 +339,6 @@ export class LocalHospitalClient implements IHospitalClient {
       institutionId: inst.id,
       institutionName: inst.shortName,
       department: req.department.trim() || inst.departments[0],
-      postNumber: req.role === 'NURSE' ? Number(req.postNumber || 1) : req.role === 'PATIENT' ? 1 : undefined,
       wardNumber: req.role === 'PATIENT' ? (req.wardNumber?.trim() || '101') : undefined,
       omsPolicy: req.role === 'PATIENT' ? (req.omsPolicy?.trim() || '0000 •••• •••• 0001') : undefined,
     };
@@ -347,7 +348,7 @@ export class LocalHospitalClient implements IHospitalClient {
     let defaultCaseId: string | undefined;
     if (req.role === 'PATIENT') {
       const todayKey = formatLocalDateKey(new Date());
-      defaultCaseId = `case-${Date.now()}`;
+      defaultCaseId = makeLocalId('case');
       this.cases = [
         {
           id: defaultCaseId,
@@ -358,7 +359,6 @@ export class LocalHospitalClient implements IHospitalClient {
           institutionName: inst.shortName,
           department: newUser.department,
           wardNumber: newUser.wardNumber || '101',
-          postNumber: 1,
           diagnosis: req.diagnosis?.trim() || 'Первичное стационарное обследование',
           statusLabel: 'Поступление (1-й день)',
           statusVariant: 'info',
@@ -466,7 +466,7 @@ export class LocalHospitalClient implements IHospitalClient {
 
     const wardNumber = req.wardNumber?.trim() || '101';
     const newCase: HospitalCaseSummary = {
-      id: `case-${Date.now()}`,
+      id: makeLocalId('case'),
       patientId: this.currentUser.id,
       patientName: this.currentUser.fullName,
       patientAge: active?.patientAge ?? 45,
@@ -474,7 +474,6 @@ export class LocalHospitalClient implements IHospitalClient {
       institutionName: inst.shortName,
       department: req.department.trim() || inst.departments[0],
       wardNumber,
-      postNumber: 1,
       diagnosis: req.diagnosis?.trim() || 'Поступление в стационар (первичный осмотр)',
       statusLabel: 'Поступление (1-й день)',
       statusVariant: 'info',
@@ -524,7 +523,7 @@ export class LocalHospitalClient implements IHospitalClient {
     req: CreateExaminationRequest,
   ): Promise<Examination> {
     const exam: Examination = {
-      id: `exam-${Date.now()}`,
+      id: makeLocalId('exam'),
       caseId,
       doctorId: this.currentUser.id,
       doctorName: this.currentUser.fullName,
@@ -552,7 +551,7 @@ export class LocalHospitalClient implements IHospitalClient {
 
   async uploadDocument(caseId: string, file: UploadPdfInput): Promise<MedicalDocument> {
     const doc: MedicalDocument = {
-      id: `doc-${Date.now()}`,
+      id: makeLocalId('doc'),
       caseId,
       title: file.title || file.name.replace(/\.pdf$/i, ''),
       category: file.category || this.currentUser.fullName,
@@ -592,15 +591,19 @@ export class LocalHospitalClient implements IHospitalClient {
     caseId: string,
     req: CreatePrescriptionRequest,
   ): Promise<Prescription> {
+    const trimmedInstructions = (req.instructions || '').trim();
+    if (req.type === 'MEDICATION' && !trimmedInstructions) {
+      throw new Error('Укажите дозировку / инструкцию для лекарства');
+    }
     const targetCase = this.cases.find((c) => c.id === caseId);
     const rx: Prescription = {
-      id: `rx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: makeLocalId('rx'),
       caseId,
       patientName: targetCase?.patientName,
       wardNumber: targetCase?.wardNumber,
       type: req.type,
       title: req.title,
-      instructions: req.instructions,
+      instructions: trimmedInstructions,
       locationOrNote: req.locationOrNote,
       scheduledAt: req.scheduledAt,
       status: 'PENDING',
@@ -618,6 +621,10 @@ export class LocalHospitalClient implements IHospitalClient {
     caseId: string,
     req: CreatePrescriptionBatchRequest,
   ): Promise<Prescription[]> {
+    const trimmedInstructions = (req.instructions || '').trim();
+    if (req.type === 'MEDICATION' && !trimmedInstructions) {
+      throw new Error('Укажите дозировку / инструкцию для лекарства');
+    }
     const parsedTimes = req.times.map((t) => ({ raw: t, parsed: parseStrictTimeHHMM(t) }));
     const invalid = parsedTimes.find((t) => !t.parsed);
     if (invalid) {
@@ -637,13 +644,13 @@ export class LocalHospitalClient implements IHospitalClient {
       for (const { parsed } of parsedTimes) {
         const scheduledAt = buildLocalIsoTimestamp(dateKey, parsed!.hours, parsed!.minutes);
         created.push({
-          id: `rx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          id: makeLocalId('rx'),
           caseId,
           patientName: targetCase?.patientName,
           wardNumber: targetCase?.wardNumber,
           type: req.type,
           title: req.title.trim(),
-          instructions: req.instructions.trim(),
+          instructions: trimmedInstructions,
           locationOrNote: req.locationOrNote?.trim() || undefined,
           scheduledAt,
           status: 'PENDING',
@@ -685,13 +692,12 @@ export class LocalHospitalClient implements IHospitalClient {
       return existing;
     }
     const alert: SosAlert = {
-      id: `sos-${Date.now()}`,
+      id: makeLocalId('sos'),
       caseId: c.id,
       patientId: c.patientId,
       patientName: c.patientName,
       patientAge: c.patientAge,
       wardNumber: c.wardNumber,
-      postNumber: c.postNumber,
       diagnosis: c.diagnosis,
       doctorName: c.doctorName,
       status: 'ACTIVE',

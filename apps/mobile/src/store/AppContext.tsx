@@ -241,10 +241,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       onSosCreated: (alert) => {
         setLastUpdatedTick((t) => t + 1);
         if (user.role === 'NURSE' || user.role === 'DOCTOR') {
-          if (!user.postNumber || user.postNumber === alert.postNumber) {
-            setActiveSosAlert(alert);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-          }
+          setActiveSosAlert(alert);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         }
       },
       onSosAccepted: () => {

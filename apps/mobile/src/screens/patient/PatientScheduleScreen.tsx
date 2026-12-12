@@ -112,9 +112,11 @@ export function PatientScheduleScreen({ onOpenSos }: { onOpenSos: () => void }) 
                       <Text style={[styles.itemTitle, { color: palette.textPrimary }]}>
                         {item.title}
                       </Text>
-                      <Text style={[styles.itemSub, { color: palette.textMuted }]}>
-                        {item.instructions}
-                      </Text>
+                      {!!item.instructions && (
+                        <Text style={[styles.itemSub, { color: palette.textMuted }]}>
+                          {item.instructions}
+                        </Text>
+                      )}
                     </View>
                     {renderStatusBadge(item)}
                   </View>

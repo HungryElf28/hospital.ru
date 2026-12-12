@@ -233,7 +233,7 @@ export function ExaminationDetailScreen() {
                       {rx.title}
                     </Text>
                     <Text style={{ color: palette.textMuted, fontSize: 11, marginTop: 2 }}>
-                      {rx.instructions} •{' '}
+                      {rx.instructions ? `${rx.instructions} • ` : ''}
                       {new Date(rx.scheduledAt).toLocaleDateString('ru-RU', {
                         day: '2-digit',
                         month: '2-digit',

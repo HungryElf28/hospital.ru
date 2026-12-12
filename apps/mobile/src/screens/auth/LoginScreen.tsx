@@ -59,7 +59,6 @@ export function LoginScreen() {
   const [department, setDepartment] = useState<string>(DEFAULT_INSTITUTIONS[0].departments[0]);
   const [fullName, setFullName] = useState('');
   const [wardNumber, setWardNumber] = useState('205');
-  const [postNumber, setPostNumber] = useState('2');
   const [patientAge, setPatientAge] = useState('35');
   const [diagnosis, setDiagnosis] = useState('');
 
@@ -130,7 +129,6 @@ export function LoginScreen() {
           institutionId: selectedInst.id,
           department,
           wardNumber: role === 'PATIENT' ? wardNumber.trim() || '101' : undefined,
-          postNumber: role === 'NURSE' ? Number(postNumber) || 1 : undefined,
           patientAge: role === 'PATIENT' ? Number(patientAge) || 35 : undefined,
           diagnosis: role === 'PATIENT' ? diagnosis.trim() || undefined : undefined,
         });
@@ -548,25 +546,6 @@ export function LoginScreen() {
                 />
               </View>
             </>
-          )}
-
-          {authMode === 'register' && role === 'NURSE' && (
-            <View
-              style={[
-                styles.inputBox,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
-            >
-              <Text style={{ color: palette.textMuted, fontSize: 12 }}>Номер поста:</Text>
-              <TextInput
-                value={postNumber}
-                onChangeText={setPostNumber}
-                keyboardType="numeric"
-                placeholder="2"
-                placeholderTextColor={palette.textMuted}
-                style={[styles.input, { color: palette.textPrimary }]}
-              />
-            </View>
           )}
 
           {errorMsg && (

@@ -38,7 +38,7 @@ export function SettingsScreen() {
       ? `Пациент • Палата №${user.wardNumber ?? '204'} • ИБ №${user.login}`
       : user.role === 'DOCTOR'
         ? `Врач • ${user.department}`
-        : `Медсестра • Пост №${user.postNumber ?? 2} • ${user.department}`;
+        : `Медсестра • ${user.department}`;
 
   const handleDemoSwitch = async (targetRole: UserRole) => {
     try {

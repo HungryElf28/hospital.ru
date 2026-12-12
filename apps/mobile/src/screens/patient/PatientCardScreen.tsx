@@ -125,7 +125,7 @@ export function PatientCardScreen({
               {summary?.patientName || user?.fullName}
             </Text>
             <Text style={[styles.userMeta, { color: palette.textMuted }]}>
-              Палата №{summary?.wardNumber ?? '204'} • Пост №{summary?.postNumber ?? 2}
+              Палата №{summary?.wardNumber ?? '204'} • {summary?.department ?? 'Пульмонология'}
             </Text>
           </View>
           <TouchableOpacity
@@ -156,7 +156,6 @@ export function PatientCardScreen({
               {formatRuDate(summary.treatmentEndDate)}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <Badge label={`Режим: ${summary.regimen}`} variant="info" />
               {isTreatmentExpired(summary.treatmentEndDate) ? (
                 <Badge label="Срок лечения завершён" variant="warning" />
               ) : (

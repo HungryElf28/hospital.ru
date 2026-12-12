@@ -54,7 +54,6 @@ interface UserRow {
   institution_id: string;
   institution_name: string;
   department: string;
-  post_number: number | null;
   ward_number: string | null;
   oms_policy: string | null;
 }
@@ -69,7 +68,6 @@ function toUserProfile(row: UserRow): UserProfile {
     institutionId: row.institution_id || 'inst-1',
     institutionName: row.institution_name || 'Стационар №1, г. Иваново',
     department: row.department,
-    postNumber: row.post_number ?? undefined,
     wardNumber: row.ward_number ?? undefined,
     omsPolicy: row.oms_policy ?? undefined,
   };
@@ -126,7 +124,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
     institutionName: String(row.institution_name || 'Стационар №1, г. Иваново'),
     department: String(row.department || 'Пульмонология'),
     wardNumber: String(row.ward_number),
-    postNumber: Number(row.post_number),
     diagnosis: String(row.diagnosis),
     statusLabel: String(row.status_label),
     statusVariant: row.status_variant as HospitalCaseSummary['statusVariant'],
@@ -210,7 +207,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
       patientName: String(row.patient_name),
       patientAge: Number(row.patient_age),
       wardNumber: String(row.ward_number),
-      postNumber: Number(row.post_number),
       diagnosis: String(row.diagnosis),
       doctorName: String(row.doctor_name),
       status: row.status as SosAlert['status'],
@@ -277,7 +273,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
     const passwordHash = bcrypt.hashSync(body.password, 8);
     const fullName = body.fullName.trim();
     const initials = makeInitials(fullName);
-    const postNumber = body.role === 'NURSE' ? Number(body.postNumber || 1) : body.role === 'PATIENT' ? 1 : null;
     const wardNumber = body.role === 'PATIENT' ? (body.wardNumber?.trim() || '101') : null;
     const omsPolicy = body.role === 'PATIENT' ? (body.omsPolicy?.trim() || '0000 •••• •••• 0001') : null;
 
@@ -294,7 +289,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
         inst.id,
         inst.shortName,
         body.department.trim(),
-        postNumber,
+        0,
         wardNumber,
         omsPolicy,
         now,
@@ -326,7 +321,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
           inst.shortName,
           body.department.trim(),
           wardNumber || '101',
-          postNumber || 1,
+          0,
           body.diagnosis?.trim() || 'Первичное стационарное обследование',
           'Поступление (1-й день)',
           'info',
@@ -414,10 +409,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
     } else {
       sql += ` AND hc.institution_id = ? AND hc.case_status = 'ACTIVE'`;
       params.push(user.institutionId);
-      if (user.role === 'NURSE' && user.postNumber) {
-        sql += ' AND hc.post_number = ?';
-        params.push(user.postNumber);
-      }
     }
     if (ward && ward !== 'ALL') {
       sql += ' AND hc.ward_number = ?';
@@ -691,7 +682,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
              p.full_name AS patient_name,
              hc.ward_number,
              hc.patient_id,
-             hc.post_number,
              cb.full_name AS created_by_name,
              db.full_name AS completed_by_name
       FROM prescriptions pr
@@ -709,10 +699,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
     } else {
       sql += ` AND hc.institution_id = ? AND hc.case_status = 'ACTIVE'`;
       params.push(user.institutionId);
-      if (user.role === 'NURSE' && user.postNumber) {
-        sql += ' AND hc.post_number = ?';
-        params.push(user.postNumber);
-      }
     }
 
     if (wardParam && wardParam !== 'ALL') {
@@ -767,8 +753,12 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
       if (!summary) return res.status(404).json({ error: 'Медкарта не найдена' });
 
       const body = req.body as CreatePrescriptionRequest;
-      if (!body.type || !body.title?.trim() || !body.instructions?.trim() || !body.scheduledAt) {
-        return res.status(400).json({ error: 'Заполните тип, название, описание и время' });
+      const trimmedInstructions = body.instructions?.trim() || '';
+      if (!body.type || !body.title?.trim() || !body.scheduledAt) {
+        return res.status(400).json({ error: 'Заполните тип, название и время' });
+      }
+      if (body.type === 'MEDICATION' && !trimmedInstructions) {
+        return res.status(400).json({ error: 'Укажите дозировку / инструкцию для лекарства' });
       }
       if (Number.isNaN(Date.parse(body.scheduledAt))) {
         return res.status(400).json({ error: 'Некорректные дата или время назначения' });
@@ -786,7 +776,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
           summary.id,
           body.type,
           body.title.trim(),
-          body.instructions.trim(),
+          trimmedInstructions,
           body.locationOrNote?.trim() || null,
           body.scheduledAt,
           req.user!.id,
@@ -800,7 +790,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
         wardNumber: summary.wardNumber,
         type: body.type,
         title: body.title.trim(),
-        instructions: body.instructions.trim(),
+        instructions: trimmedInstructions,
         locationOrNote: body.locationOrNote?.trim() || undefined,
         scheduledAt: body.scheduledAt,
         status: 'PENDING',
@@ -822,8 +812,12 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
       if (!summary) return res.status(404).json({ error: 'Медкарта не найдена' });
 
       const body = req.body as CreatePrescriptionBatchRequest;
-      if (!body.type || !body.title?.trim() || !body.instructions?.trim()) {
-        return res.status(400).json({ error: 'Заполните тип, название и инструкции' });
+      const trimmedInstructions = body.instructions?.trim() || '';
+      if (!body.type || !body.title?.trim()) {
+        return res.status(400).json({ error: 'Заполните тип и название назначения' });
+      }
+      if (body.type === 'MEDICATION' && !trimmedInstructions) {
+        return res.status(400).json({ error: 'Укажите дозировку / инструкцию для лекарства' });
       }
       if (req.user!.role === 'NURSE' && (body.type === 'SURGERY' || body.type === 'EXAM')) {
         return res.status(403).json({ error: 'Медсестра может назначать только процедуры и лекарства' });
@@ -873,7 +867,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
               summary.id,
               body.type,
               body.title.trim(),
-              body.instructions.trim(),
+              trimmedInstructions,
               body.locationOrNote?.trim() || null,
               scheduledAt,
               req.user!.id,
@@ -886,7 +880,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
             wardNumber: summary.wardNumber,
             type: body.type,
             title: body.title.trim(),
-            instructions: body.instructions.trim(),
+            instructions: trimmedInstructions,
             locationOrNote: body.locationOrNote?.trim() || undefined,
             scheduledAt,
             status: 'PENDING',
@@ -962,10 +956,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
     } else {
       sql += ' AND hc.institution_id = ?';
       params.push(user.institutionId);
-      if (user.role === 'NURSE' && user.postNumber) {
-        sql += ' AND s.post_number = ?';
-        params.push(user.postNumber);
-      }
     }
     sql += ' ORDER BY s.created_at DESC LIMIT 30';
 
@@ -976,7 +966,6 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
       patientName: String(row.patient_name),
       patientAge: Number(row.patient_age),
       wardNumber: String(row.ward_number),
-      postNumber: Number(row.post_number),
       diagnosis: String(row.diagnosis),
       doctorName: String(row.doctor_name),
       status: row.status as SosAlert['status'],
@@ -1019,7 +1008,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
     ctx.execute(
       `INSERT INTO sos_alerts (id, case_id, patient_id, ward_number, post_number, status, created_at)
        VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?)`,
-      [id, String(caseRow.id), req.user!.id, String(caseRow.ward_number), Number(caseRow.post_number), createdAt],
+      [id, String(caseRow.id), req.user!.id, String(caseRow.ward_number), 0, createdAt],
     );
 
     const alert = fetchSosById(id)!;
@@ -1159,7 +1148,7 @@ export function createApiRouter(ctx: DbContext, io: SocketIOServer): Router {
           inst.shortName,
           body.department.trim(),
           wardNumber,
-          1,
+          0,
           body.diagnosis?.trim() || 'Поступление в стационар (первичный осмотр)',
           'Поступление (1-й день)',
           'info',

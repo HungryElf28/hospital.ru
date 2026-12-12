@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { HospitalCaseSummary } from '@hospital/shared';
+import { HospitalCaseSummary, formatRuDate, isTreatmentExpired } from '@hospital/shared';
 import { Badge, Card, FilterChips, SearchBar } from '../../components/UiKit';
 import { useApp } from '../../store/AppContext';
 import { RADII, useTheme } from '../../theme/tokens';
@@ -90,7 +90,7 @@ export function NursePatientsScreen() {
               {user?.fullName}
             </Text>
             <Text style={[styles.nurseMeta, { color: palette.textMuted }]}>
-              {user?.institutionName} • Пост №{user?.postNumber ?? 2} • {cases.length} пац.
+              {user?.institutionName} • {user?.department} • {cases.length} пац.
             </Text>
           </View>
           <TouchableOpacity
@@ -116,7 +116,7 @@ export function NursePatientsScreen() {
         <SearchBar
           value={search}
           onChangeText={setSearch}
-          placeholder={`Поиск пациентов поста №${user?.postNumber ?? 2}...`}
+          placeholder="Поиск по пациентам, диагнозу или палате..."
         />
 
         <View style={{ marginVertical: 12 }}>
@@ -146,20 +146,18 @@ export function NursePatientsScreen() {
             <Card key={c.id} style={{ marginBottom: 12 }}>
               <View style={styles.badgesRow}>
                 <Badge label={`Палата №${c.wardNumber}`} variant="info" />
-                <Badge label={c.statusLabel} variant={c.statusVariant} />
+                <Badge label={c.department} variant="success" />
+                {isTreatmentExpired(c.treatmentEndDate) && (
+                  <Badge label="Срок завершён" variant="warning" />
+                )}
               </View>
 
               <Text style={[styles.patientName, { color: palette.textPrimary }]}>
                 {c.patientName}, {c.patientAge} лет
               </Text>
               <Text style={[styles.diagMeta, { color: palette.textMuted }]}>
-                Диагноз: {c.diagnosis} • {c.doctorName}
+                Диагноз: {c.diagnosis} • {c.doctorName} • До {formatRuDate(c.treatmentEndDate)}
               </Text>
-              {c.nextHighlight && (
-                <Text style={[styles.highlight, { color: palette.primary }]}>
-                  {c.nextHighlight}
-                </Text>
-              )}
 
               <TouchableOpacity
                 onPress={() => openReadOnlyEmr(c.id)}

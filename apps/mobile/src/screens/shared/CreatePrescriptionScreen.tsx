@@ -68,8 +68,8 @@ export function CreatePrescriptionScreen() {
   const [startDate, setStartDate] = useState(defaultDate);
   const [endDate, setEndDate] = useState(defaultDate);
 
-  const [timeDraft, setTimeDraft] = useState('08:30');
-  const [times, setTimes] = useState<string[]>(['08:30']);
+  const [timeDraft, setTimeDraft] = useState('');
+  const [times, setTimes] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -109,10 +109,7 @@ export function CreatePrescriptionScreen() {
   };
 
   const handleRemoveTime = (t: string) => {
-    if (times.length <= 1) {
-      setErrorMsg('Должно остаться хотя бы одно время приёма');
-      return;
-    }
+    setErrorMsg(null);
     setTimes((prev) => prev.filter((item) => item !== t));
   };
 
@@ -128,8 +125,12 @@ export function CreatePrescriptionScreen() {
       setErrorMsg('Выберите пациента');
       return;
     }
-    if (!title.trim() || !instructions.trim()) {
-      setErrorMsg('Укажите название и инструкцию / дозировку');
+    if (!title.trim()) {
+      setErrorMsg('Укажите название назначения');
+      return;
+    }
+    if (type === 'MEDICATION' && !instructions.trim()) {
+      setErrorMsg('Укажите дозировку / инструкцию для лекарства');
       return;
     }
 
@@ -144,6 +145,11 @@ export function CreatePrescriptionScreen() {
       if (!finalTimes.includes(norm)) {
         finalTimes = [...finalTimes, norm].sort();
       }
+    }
+
+    if (finalTimes.length === 0) {
+      setErrorMsg('Укажите хотя бы одно время приёма (ЧЧ:ММ)');
+      return;
     }
 
     if (dayCount === 0) {
@@ -276,7 +282,11 @@ export function CreatePrescriptionScreen() {
             <TextInput
               value={instructions}
               onChangeText={setInstructions}
-              placeholder="Дозировка / инструкция (напр. 1 таб. после еды)"
+              placeholder={
+                type === 'MEDICATION'
+                  ? 'Дозировка / инструкция (напр. 1 таб. после еды)'
+                  : 'Примечание / подготовка (необязательно)'
+              }
               placeholderTextColor={palette.textMuted}
               style={[
                 styles.input,
@@ -514,7 +524,15 @@ export function CreatePrescriptionScreen() {
             </View>
 
             <Text style={{ color: palette.textMuted, fontSize: 11, marginBottom: 10 }}>
-              Будет создано записей: {Math.max(1, dayCount) * times.length} (
+              Будет создано записей:{' '}
+              {Math.max(1, dayCount) *
+                (() => {
+                  const parsed = timeDraft.trim() ? parseStrictTimeHHMM(timeDraft) : null;
+                  if (!parsed) return times.length;
+                  const norm = `${String(parsed.hours).padStart(2, '0')}:${String(parsed.minutes).padStart(2, '0')}`;
+                  return times.includes(norm) ? times.length : times.length + 1;
+                })()}{' '}
+              (
               {dayCount === 1
                 ? formatRuDate(startDate)
                 : `${formatRuDate(startDate)} — ${formatRuDate(effectiveEndDate)}`}

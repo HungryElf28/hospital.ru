@@ -106,7 +106,7 @@ export function NurseSosAlertOverlay() {
               {elapsedSec} сек
             </Text>
             <Text style={{ color: palette.textMuted, fontSize: 10, marginTop: 2 }}>
-              Норматив прибытия на пост: до 2 минут
+              Норматив прибытия в палату: до 2 минут
             </Text>
           </View>
         </Card>

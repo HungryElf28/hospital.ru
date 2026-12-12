@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { HospitalCaseSummary } from '@hospital/shared';
+import { HospitalCaseSummary, formatRuDate, isTreatmentExpired } from '@hospital/shared';
 import { Badge, Card, FilterChips, SearchBar } from '../../components/UiKit';
 import { useApp } from '../../store/AppContext';
 import { RADII, useTheme } from '../../theme/tokens';
@@ -136,7 +136,10 @@ export function DoctorPatientsScreen() {
             <Card key={c.id} style={{ marginBottom: 12 }}>
               <View style={styles.badgesRow}>
                 <Badge label={`Палата №${c.wardNumber}`} variant="info" />
-                <Badge label={c.statusLabel} variant={c.statusVariant} />
+                <Badge label={c.department} variant="success" />
+                {isTreatmentExpired(c.treatmentEndDate) && (
+                  <Badge label="Срок завершён" variant="warning" />
+                )}
               </View>
 
               <Text style={[styles.patientName, { color: palette.textPrimary }]}>
@@ -145,8 +148,8 @@ export function DoctorPatientsScreen() {
               <Text style={[styles.diagnosis, { color: palette.textPrimary }]}>
                 Диагноз: {c.diagnosis}
               </Text>
-              <Text style={[styles.subInfo, { color: c.nextHighlight ? palette.primary : palette.textMuted }]}>
-                {c.nextHighlight || `Документов: ${c.documentCount} протокола PDF`}
+              <Text style={[styles.subInfo, { color: palette.textMuted }]}>
+                Срок лечения до {formatRuDate(c.treatmentEndDate)} • Документов PDF: {c.documentCount}
               </Text>
 
               <TouchableOpacity
